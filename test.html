@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title>REST API Tester (Vanilla JS)</title>
+    <style>
+      body {
+        font-family: Arial;
+        padding: 20px;
+      }
+      input {
+        margin: 5px;
+        padding: 5px;
+      }
+      button {
+        padding: 6px 12px;
+        margin: 5px;
+        cursor: pointer;
+      }
+      .product {
+        padding: 8px;
+        border-bottom: 1px solid #ccc;
+      }
+      #msg {
+        margin-top: 15px;
+        padding: 10px;
+        font-weight: bold;
+      }
+      .error {
+        color: #b00000;
+      }
+      .success {
+        color: #006600;
+      }
+    </style>
+  </head>
+  <body>
+    <h2>REST API Tester (Node.js + Express + In-Memory DB)</h2>
+    <button onclick="loadProducts()">Load Products (GET)</button>
+    <h3>Add Product (POST)</h3>
+    <input id="post-id" placeholder="id" type="number" />
+    <input id="post-name" placeholder="name" />
+    <input id="post-price" placeholder="price" type="number" />
+    <button onclick="addProduct()">Add Product</button>
+    <h3>Update Product (PUT)</h3>
+    <input id="put-id" placeholder="id to update" type="number" />
+    <input id="put-name" placeholder="new name" />
+    <input id="put-price" placeholder="new price" type="number" />
+    <button onclick="updateProduct()">Update Product</button>
+    <h3>Delete Product (DELETE)</h3>
+    <input id="delete-id" placeholder="id to delete" type="number" />
+    <button onclick="deleteProduct()">delete</button>
+    <h3>Product List</h3>
+    <div id="output"></div>
+    <h3>Messages</h3>
+    <div id="msg"></div>
+
+    <script>
+      const API = "http://localhost:4000";
+
+      function showMessage(text, type = "success") {
+        const msg = document.getElementById("msg");
+        msg.className = type;
+        msg.textContent = text;
+      }
+
+      /* -------------------------- 
+      GET ALL PRODUCTS ---------------------------*/
+      async function loadProducts() {
+        try {
+          const res = await fetch(API + "/products");
+          const data = await res.json();
+
+          let out = "";
+          data.forEach((p) => {
+            out += `<div class="product">ID: ${p.id} — ${p.name} (${p.price}฿)</div>`;
+          });
+          document.getElementById("output").innerHTML = out;
+
+          showMessage("Loaded products successfully!", "success");
+        } catch (err) {
+          showMessage("Error loading products", "error");
+        }
+      }
+
+      /* -------------------------- 
+        POST — CREATE ---------------------------*/
+      async function addProduct() {
+        const id = Number(document.getElementById("post-id").value);
+        const name = document.getElementById("post-name").value;
+
+        const price = Number(document.getElementById("post-price").value);
+
+        try {
+          const res = await fetch(API + "/products", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id, name, price }),
+          });
+
+          const result = await res.json();
+
+          if (!res.ok) {
+            showMessage(result.message || "Error creating product", "error");
+            return;
+          }
+
+          showMessage("Product created!", "success");
+          loadProducts();
+        } catch (err) {
+          showMessage("Network error while creating product", "error");
+        }
+      }
+
+      /* -------------------------- 
+        PUT — UPDATE ---------------------------*/
+      async function updateProduct() {
+        const id = Number(document.getElementById("put-id").value);
+        const name = document.getElementById("put-name").value;
+
+        const price = Number(document.getElementById("put-price").value);
+
+        try {
+          const res = await fetch(API + "/products/" + id, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id, name, price }),
+          });
+
+          const result = await res.json();
+
+          if (!res.ok) {
+            showMessage(result.message || "Error updating product", "error");
+            return;
+          }
+
+          showMessage("Product updated!", "success");
+          loadProducts();
+        } catch (err) {
+          showMessage("Network error while updating product", "error");
+        }
+      }
+
+      /* -------------------------- 
+      DELETE — REMOVE ---------------------------*/
+      async function deleteProduct() {
+        const id = Number(document.getElementById("delete-id").value);
+
+        try {
+          const res = await fetch(API + "/products/" + id, {
+            method: "DELETE",
+          });
+          if (!res.ok) {
+            const result = await res.json();
+            showMessage(result.message || "Error deleting", "error");
+            return;
+          }
+          showMessage("Product deleted!", "success");
+          loadProducts();
+        } catch (err) {
+          showMessage("Network error while deleting product", "error");
+        }
+      }
+    </script>
+  </body>
+</html>
